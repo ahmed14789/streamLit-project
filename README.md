@@ -17,6 +17,7 @@ A comprehensive Streamlit web application for analyzing text sentiment and gener
   - Optional emoji preservation
 - **Intelligent Lemmatization**: POS-tag aware lemmatization using NLTK
 - **Customizable Stopwords**: Add custom stopwords for domain-specific analysis
+- **Word Filtering**: Filter data by specific words with whole-word matching
 
 ### 📈 Sentiment Analysis
 - **Multiple Analysis Methods**:
@@ -36,6 +37,8 @@ A comprehensive Streamlit web application for analyzing text sentiment and gener
 - **Interactive Tabs**: Organized interface with multiple analysis views
 - **Global Metrics**: Key statistics and summary information
 - **Responsive Design**: Wide layout optimized for data visualization
+- **Performance Optimization**: Smart sampling and caching for large datasets
+- **Progress Tracking**: Visual progress bars for long-running operations
 
 ## 🚀 Quick Start
 
@@ -106,7 +109,7 @@ streamLit-project/
 
 ### Data Format Requirements
 
-Your CSV file should contain at least one column named `text` with the text data to analyze. Optional columns include:
+Your CSV file should contain a column with text data to analyze. You can specify the column name in the sidebar (defaults to `text`). Optional columns include:
 
 - `date`: For temporal analysis (format: YYYY-MM-DD or similar)
 - `Time of Tweet`: For period-based analysis (e.g., "morning", "afternoon", "evening")
@@ -116,7 +119,9 @@ Your CSV file should contain at least one column named `text` with the text data
 1. **Language Selection**: Choose between English and French processing
 2. **Lemmatization**: Enable/disable intelligent word lemmatization
 3. **Sentiment Method**: Select between VADER and TextBlob analysis
-4. **File Upload**: Upload your CSV file through the sidebar
+4. **Text Column Name**: Specify the name of the column containing text data (defaults to "text")
+5. **Word Filter**: Filter data by a specific word (whole word match) - optional
+6. **File Upload**: Upload your CSV file through the sidebar
 
 ### Analysis Tabs
 
@@ -125,6 +130,30 @@ Your CSV file should contain at least one column named `text` with the text data
 3. **📈 Sentiment**: Sentiment distribution and statistics
 4. **📅 Temporal Analysis**: Sentiment trends over time (requires date column)
 5. **📅 Sentiment by Period**: Analysis by time periods (requires Time of Tweet column)
+
+### 🔍 Word Filtering
+
+The word filter feature allows you to focus your analysis on specific content:
+- **Whole Word Matching**: Uses regex word boundaries to ensure exact word matches
+- **Case Insensitive**: Matches words regardless of case
+- **Global Application**: Filter applies to all tabs and calculations
+- **Real-time Updates**: All visualizations and metrics update automatically
+- **Filter Status**: Shows current filter status and number of matching rows
+
+### ⚡ Performance Optimization
+
+For large datasets (100k+ rows), the app includes several performance features:
+- **Smart Sampling**: Automatically suggests sampling for datasets >100k rows
+- **Configurable Sample Size**: Choose between 1k-50k rows for analysis
+- **Vectorized Operations**: Optimized text cleaning using pandas vectorization
+- **Intelligent Caching**: Results are cached to avoid reprocessing
+- **Progress Tracking**: Visual progress bars for long operations
+- **Performance Tips**: Automatic recommendations for optimal settings
+
+**Recommended Settings for Large Datasets:**
+- Enable sampling (10k-20k rows)
+- Disable lemmatization for speed
+- Use VADER instead of TextBlob for sentiment analysis
 
 ## 🛠️ Technical Details
 
