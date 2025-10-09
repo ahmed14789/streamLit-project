@@ -35,3 +35,15 @@ def sentiment_over_time(df: pd.DataFrame, date_col='date', sentiment_col='sentim
     df[date_col] = pd.to_datetime(df[date_col], errors='coerce')
     daily = df.groupby(df[date_col].dt.date)[sentiment_col].mean().reset_index()
     return daily
+
+def sentiment_by_period(df: pd.DataFrame, time_col='Time of Tweet', sentiment_col='sentiment'):
+    """
+    Calcule le sentiment moyen par période de la journée.
+    Retourne un DataFrame : 'Time of Tweet', 'avg_sentiment', 'count'
+    """
+    period_stats = (
+        df.groupby(time_col)[sentiment_col]
+        .agg(avg_sentiment='mean', count='count')
+        .reset_index()
+    )
+    return period_stats

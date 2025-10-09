@@ -1,87 +1,76 @@
 import streamlit as st
 import pandas as pd
-from wordcloud import WordCloud
-import matplotlib.pyplot as plt
-from collections import Counter
-import seaborn as sns
-from textblob import TextBlob
-import nltk
-import re
-from nltk.corpus import stopwords
+from modules.text_cleaning import TextCleaner
+from modules.analysis import SentimentAnalyzer, top_n_words, sentiment_over_time, sentiment_by_period
+from modules.visualization import plot_wordcloud, plot_word_frequency, plot_sentiment_distribution, plot_sentiment_over_time, plot_sentiment_by_period
 
-# ---- Streamlit configuration ----
 st.set_page_config(page_title="Text Analysis", layout="wide")
-st.title("Text Analysis / Tweets")
-st.write("Upload your CSV file and explore textual data.")
+st.title("📊 Text Analysis Dashboard")
 
-# ---- Stopwords setup ----
-nltk.download("stopwords")
-STOPWORDS = set(stopwords.words("english"))  # change to 'french' if needed
+# Sidebar
+st.sidebar.header("Configuration")
+lang = st.sidebar.selectbox("Language", ["english", "french"])
+lemmatize = st.sidebar.checkbox("Use lemmatization", value=True)
+sentiment_method = st.sidebar.selectbox("Sentiment method", ["vader", "textblob"])
 
-# ---- Text cleaning function ----
-def clean_text(text):
-    text = str(text).lower()
-    text = re.sub(r"[^a-z\s]", " ", text)  # keep only alphabetic characters
-    words = [w for w in text.split() if w not in STOPWORDS]
-    return " ".join(words)
-
-# ---- File uploader ----
-uploaded_file = st.file_uploader("Upload a CSV file", type=["csv"])
-keyword = st.text_input("Filter by keyword (optional)")
+uploaded_file = st.sidebar.file_uploader("Upload CSV", type=["csv"])
 
 if not uploaded_file:
-    st.stop()  # no file uploaded, stop execution
+    st.stop()
 
-# ---- Read CSV ----
+# Cache resources
+@st.cache_resource
+def get_cleaner(lang, lemmatize):
+    return TextCleaner(lang=lang, lemmatize=lemmatize)
+
+@st.cache_resource
+def get_analyzer(method):
+    return SentimentAnalyzer(method=method)
+
 df = pd.read_csv(uploaded_file, encoding="latin-1")
 
-# ---- Check for text column ----
-if "text" not in df.columns:
-    st.error("Column 'text' not found in the uploaded CSV.")
-    st.stop()
+cleaner = get_cleaner(lang, lemmatize)
+analyzer = get_analyzer(sentiment_method)
 
-# ---- Data cleaning ----
-df = df.dropna(subset=["text"])
-df["text"] = df["text"].astype(str)
-df["clean_text"] = df["text"].apply(clean_text)
+df["clean_text"] = cleaner.clean_series(df["text"])
+df["sentiment"] = analyzer.polarity_series(df["clean_text"])
 
-# ---- Keyword filter ----
-if keyword:
-    pattern = rf"\b{re.escape(keyword.lower())}\b"
-    df = df[df["clean_text"].str.contains(pattern, na=False, regex=True)]
+# Tabs
+tab1, tab2, tab3, tab4, tab5 = st.tabs(["📋 Data", "☁️ Word Cloud", "📈 Sentiment", "📅 Temporal Analysis", "📅 Sentiment by Period"])
 
-if df.empty:
-    st.warning("No data matches your filter.")
-    st.stop()
+with tab1:
+    st.dataframe(df.head())
 
-# ---- Display data preview ----
-st.subheader("Filtered Data Preview")
-st.dataframe(df.head(10))
+with tab2:
+    text = " ".join(df["clean_text"])
+    plot_wordcloud(text)
+    common_df = top_n_words(df["clean_text"])
+    plot_word_frequency(common_df)
 
-# ---- Word Cloud ----
-st.subheader("Word Cloud")
-text = " ".join(df["clean_text"])
-wc = WordCloud(width=800, height=400, background_color="white").generate(text)
-fig, ax = plt.subplots()
-ax.imshow(wc, interpolation="bilinear")
-ax.axis("off")
-st.pyplot(fig)
+with tab3:
+    plot_sentiment_distribution(df)
 
-# ---- Most Frequent Words ----
-st.subheader("Most Frequent Words")
-words = text.split()
-common = Counter(words).most_common(20)
-common_df = pd.DataFrame(common, columns=["word", "count"])
-fig, ax = plt.subplots()
-sns.barplot(x="count", y="word", data=common_df, ax=ax)
-st.pyplot(fig)
+with tab4:
+    if "date" in df.columns:
+        trend = sentiment_over_time(df)
+        plot_sentiment_over_time(trend)
 
-# ---- Sentiment Analysis ----
-st.subheader("Sentiment Analysis")
-df["sentiment"] = df["clean_text"].apply(lambda x: TextBlob(x).sentiment.polarity)
-st.bar_chart(df["sentiment"])
+with tab5:
+    if "Time of Tweet" in df.columns:
+        period_stats = sentiment_by_period(df)
+        st.subheader("📅 Sentiment by Time of Tweet")
+        plot_sentiment_by_period(period_stats)
 
-# ---- Summary Statistics ----
-st.subheader("Summary Statistics")
-st.write(f"Total number of texts: {len(df)}")
-st.write(f"Average sentiment score: {df['sentiment'].mean():.3f}")
+with st.container():
+    st.subheader("Global Dashboard")
+    total_texts = len(df)
+    avg_sentiment = df["sentiment"].mean()
+    pos = (df["sentiment"] > 0.05).sum()
+    neu = ((df["sentiment"] >= -0.05) & (df["sentiment"] <= 0.05)).sum()
+    neg = (df["sentiment"] < -0.05).sum()
+
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Total Texts", total_texts)
+    col2.metric("Average Sentiment", f"{avg_sentiment:.2f}")
+    col3.metric("Positive", pos)
+    col4.metric("Negative", neg)
