@@ -1,5 +1,10 @@
 import streamlit as st
 import pandas as pd
+
+# Initialize NLTK data first
+from modules.initialization import download_nltk_data
+download_nltk_data()
+
 from modules.text_cleaning import TextCleaner
 from modules.analysis import SentimentAnalyzer, top_n_words, sentiment_over_time, sentiment_by_period
 from modules.visualization import plot_wordcloud, plot_word_frequency, plot_sentiment_distribution, plot_sentiment_over_time, plot_sentiment_by_period
