@@ -47,3 +47,48 @@ def sentiment_by_period(df: pd.DataFrame, time_col='Time of Tweet', sentiment_co
         .reset_index()
     )
     return period_stats
+
+def analyze_word_sentiments(text: str, method: str = 'vader'):
+    """
+    Analyze sentiment of individual words in a text.
+    Returns a DataFrame with word-level sentiment scores.
+    """
+    if not text or not text.strip():
+        return pd.DataFrame()
+    
+    # Clean the text first (basic cleaning)
+    import re
+    cleaned_text = text.lower()
+    cleaned_text = re.sub(r"[^\w\s]", " ", cleaned_text)
+    cleaned_text = re.sub(r"\s+", " ", cleaned_text).strip()
+    
+    tokens = cleaned_text.split()
+    
+    if not tokens:
+        return pd.DataFrame()
+    
+    if method == 'vader':
+        sia = SentimentIntensityAnalyzer()
+        results = []
+        for word in tokens:
+            scores = sia.polarity_scores(word)
+            results.append({
+                'word': word,
+                'positive_score': scores['pos'],
+                'negative_score': scores['neg'],
+                'neutral_score': scores['neu'],
+                'compound_score': scores['compound'],
+                'sentiment': 'Positive' if scores['compound'] > 0.05 else 'Negative' if scores['compound'] < -0.05 else 'Neutral'
+            })
+    else:  # textblob
+        results = []
+        for word in tokens:
+            blob = TextBlob(word)
+            results.append({
+                'word': word,
+                'polarity': blob.sentiment.polarity,
+                'subjectivity': blob.sentiment.subjectivity,
+                'sentiment': 'Positive' if blob.sentiment.polarity > 0.05 else 'Negative' if blob.sentiment.polarity < -0.05 else 'Neutral'
+            })
+    
+    return pd.DataFrame(results)

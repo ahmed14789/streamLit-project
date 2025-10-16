@@ -33,6 +33,8 @@ A comprehensive Streamlit web application for analyzing text sentiment and gener
 - **Period-based Analysis**: Sentiment patterns by time of day
 
 ### 🎯 Dashboard Features
+- **Multiple Analysis Modes**: Upload your data, try demo datasets, or analyze single text
+- **Step-by-Step Text Analysis**: Visual breakdown of text processing pipeline
 - **Real-time Processing**: Upload CSV files and get instant analysis
 - **Interactive Tabs**: Organized interface with multiple analysis views
 - **Global Metrics**: Key statistics and summary information
@@ -114,6 +116,28 @@ Your CSV file should contain a column with text data to analyze. You can specify
 - `date`: For temporal analysis (format: YYYY-MM-DD or similar)
 - `Time of Tweet`: For period-based analysis (e.g., "morning", "afternoon", "evening")
 
+### Analysis Modes
+
+The application offers three different ways to analyze text data:
+
+#### 📁 **Upload Your Dataset**
+- Upload your own CSV files
+- Specify custom column names
+- Apply word filtering
+- Full analysis with all visualization tabs
+
+#### 🎯 **Try Demo Datasets**
+- Pre-loaded sample tweets dataset for testing
+- Quick way to explore the application
+- Includes 10 sample tweets with sentiment labels
+- Same analysis capabilities as uploaded data
+
+#### ✍️ **Analyze Single Text**
+- Interactive step-by-step text analysis
+- Visual breakdown of the processing pipeline
+- Educational tool to understand text preprocessing
+- Real-time analysis of individual text inputs
+
 ### Configuration Options
 
 1. **Language Selection**: Choose between English and French processing
@@ -155,6 +179,24 @@ For large datasets (100k+ rows), the app includes several performance features:
 - Disable lemmatization for speed
 - Use VADER instead of TextBlob for sentiment analysis
 
+### 🔍 Step-by-Step Text Analysis
+
+The single text analysis mode provides an educational breakdown of the text processing pipeline:
+
+1. **Raw Text**: Original input text
+2. **Basic Cleaning**: Lowercase, URL removal, special character filtering
+3. **Tokenization**: Splitting text into individual words
+4. **Stopword Removal**: Filtering out common words
+5. **Lemmatization**: Reducing words to their root forms
+6. **Final Clean Text**: Processed text ready for analysis
+7. **Sentiment Analysis**: Detailed sentiment scoring and classification
+
+Each step shows:
+- **Before/After comparison**
+- **Token counts and changes**
+- **Visual indicators** for sentiment results
+- **Interactive expandable sections**
+
 ## 🛠️ Technical Details
 
 ### Dependencies
@@ -176,8 +218,8 @@ For large datasets (100k+ rows), the app includes several performance features:
 ## 📊 Sample Datasets
 
 The project includes sample datasets for testing:
-- **Twitter Sentiment Data**: Large-scale processed Twitter data
-- **Manual Test Data**: Curated test samples for validation
+- **Sample Tweets**: 10 curated tweets with sentiment labels for quick testing
+- **Large Twitter Dataset**: Available in the data folder for performance testing
 
 ## 🔄 Development
 

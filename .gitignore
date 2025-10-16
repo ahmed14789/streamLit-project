@@ -28,6 +28,7 @@ ENV/
 
 # Data files
 /data
+/demo_data
 *.csv
 *.json
 *.xlsx

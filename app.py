@@ -8,9 +8,19 @@ download_nltk_data()
 from modules.text_cleaning import TextCleaner
 from modules.analysis import SentimentAnalyzer, top_n_words, sentiment_over_time, sentiment_by_period
 from modules.visualization import plot_wordcloud, plot_word_frequency, plot_sentiment_distribution, plot_sentiment_over_time, plot_sentiment_by_period
+from modules.step_analysis import analyze_text_step_by_step, display_step_by_step_analysis, get_demo_datasets
 
 st.set_page_config(page_title="Text Analysis", layout="wide")
 st.title("📊 Text Analysis Dashboard")
+
+# Analysis Mode Selection
+st.markdown("---")
+analysis_mode = st.radio(
+    "Choose your analysis mode:",
+    ["📁 Upload Your Dataset", "🎯 Try Demo Datasets", "✍️ Analyze Single Text"],
+    horizontal=True
+)
+st.markdown("---")
 
 # Sidebar
 st.sidebar.header("Configuration")
@@ -18,21 +28,37 @@ lang = st.sidebar.selectbox("Language", ["english", "french"])
 lemmatize = st.sidebar.checkbox("Use lemmatization", value=True)
 sentiment_method = st.sidebar.selectbox("Sentiment method", ["vader", "textblob"])
 
-uploaded_file = st.sidebar.file_uploader("Upload CSV", type=["csv"])
-
-# Text column configuration
-text_column = st.sidebar.text_input(
-    "Text column name", 
-    value="text", 
-    help="Enter the name of the column containing text data to analyze"
-)
-
-# Word filter configuration
-word_filter = st.sidebar.text_input(
-    "Filter by word (optional)", 
-    value="", 
-    help="Enter a word to filter data. Only rows containing this word will be analyzed."
-)
+# Mode-specific configuration
+if analysis_mode == "📁 Upload Your Dataset":
+    uploaded_file = st.sidebar.file_uploader("Upload CSV", type=["csv"])
+    text_column = st.sidebar.text_input(
+        "Text column name", 
+        value="text", 
+        help="Enter the name of the column containing text data to analyze"
+    )
+    word_filter = st.sidebar.text_input(
+        "Filter by word (optional)", 
+        value="", 
+        help="Enter a word to filter data. Only rows containing this word will be analyzed."
+    )
+    
+elif analysis_mode == "🎯 Try Demo Datasets":
+    demo_datasets = get_demo_datasets()
+    selected_demo = st.sidebar.selectbox("Select Demo Dataset", list(demo_datasets.keys()))
+    uploaded_file = None  # Will load demo data
+    text_column = "text"
+    word_filter = st.sidebar.text_input(
+        "Filter by word (optional)", 
+        value="", 
+        help="Enter a word to filter data. Only rows containing this word will be analyzed."
+    )
+    
+elif analysis_mode == "✍️ Analyze Single Text":
+    uploaded_file = None
+    text_column = "text"
+    word_filter = ""
+    st.sidebar.markdown("### Single Text Analysis")
+    st.sidebar.info("Enter your text below and see the step-by-step analysis process!")
 
 # Performance optimization for large datasets
 st.sidebar.markdown("---")
@@ -67,7 +93,82 @@ else:
     use_sampling = False
     sample_size = None
 
-if not uploaded_file:
+# Handle single text analysis mode
+if analysis_mode == "✍️ Analyze Single Text":
+    st.subheader("✍️ Single Text Analysis")
+    
+    # Get sample texts for the selected language
+    from modules.step_analysis import get_sample_texts
+    sample_texts = get_sample_texts(lang)
+    
+    # Sample text buttons
+    st.write("**Try these sample texts:**")
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        if st.button("😊 Positive", help="Try a positive sentiment text"):
+            st.session_state.sample_text = sample_texts["Positive"]
+    
+    with col2:
+        if st.button("😞 Negative", help="Try a negative sentiment text"):
+            st.session_state.sample_text = sample_texts["Negative"]
+    
+    with col3:
+        if st.button("😐 Neutral", help="Try a neutral sentiment text"):
+            st.session_state.sample_text = sample_texts["Neutral"]
+    
+    with col4:
+        if st.button("🤔 Complex", help="Try a complex mixed sentiment text"):
+            st.session_state.sample_text = sample_texts["Complex"]
+    
+    # Text input
+    user_text = st.text_area(
+        "Enter your text to analyze:",
+        placeholder="Type or paste your text here...",
+        height=150,
+        value=st.session_state.get('sample_text', '')
+    )
+    
+    # Clear the sample text after using it
+    if 'sample_text' in st.session_state:
+        del st.session_state.sample_text
+    
+    if user_text.strip():
+        # Analyze the text step by step
+        analysis_result = analyze_text_step_by_step(
+            user_text, 
+            lang=lang, 
+            lemmatize=lemmatize, 
+            sentiment_method=sentiment_method
+        )
+        
+        if analysis_result:
+            display_step_by_step_analysis(analysis_result, lang)
+    else:
+        st.info("👆 Please enter some text above or try one of the sample texts to see the step-by-step analysis process!")
+    
+    st.stop()
+
+# Handle demo dataset mode
+if analysis_mode == "🎯 Try Demo Datasets":
+    if selected_demo and selected_demo != "No Demo Data Available":
+        demo_path = demo_datasets[selected_demo]
+        try:
+            uploaded_file = open(demo_path, 'rb')
+            st.info(f"📊 Using demo dataset: **{selected_demo}**")
+        except FileNotFoundError:
+            st.error(f"Demo dataset not found: {demo_path}")
+            st.stop()
+    elif selected_demo == "No Demo Data Available":
+        st.warning("⚠️ No demo datasets found in the demo_data folder.")
+        st.info("💡 You can add CSV files to the demo_data folder to use them as demo datasets.")
+        st.stop()
+    else:
+        st.stop()
+
+# Handle upload mode
+if analysis_mode == "📁 Upload Your Dataset" and not uploaded_file:
+    st.info("👆 Please upload a CSV file to begin analysis")
     st.stop()
 
 # Cache resources
